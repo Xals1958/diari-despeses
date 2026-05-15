@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diari de Despeses</title>
+    <style>
+        /* --- ESTILS CSS --- */
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --background: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            color: var(--primary);
+        }
+
+        .total-box {
+            background: var(--primary);
+            color: white;
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        input, select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .expense-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .expense-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .expense-concept {
+            font-weight: 500;
+        }
+
+        .expense-category {
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+
+        .expense-amount {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .delete-btn {
+            background: none;
+            color: var(--danger);
+            border: none;
+            padding: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .delete-btn:hover {
+            text-decoration: underline;
+            background: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>El meu Diari de Despeses</h1>
+        
+        <!-- Marcador del Total -->
+        <div class="total-box">
+            Total: <span id="total-amount">0.00</span> €
+        </div>
+
+        <!-- Formulari d'entrada -->
+        <form id="expense-form">
+            <input type="text" id="concept" placeholder="Què has comprat? (Ex: Cafè)" required>
+            <input type="number" id="amount" step="0.01" placeholder="Import (€)" required>
+            <select id="category" required>
+                <option value="" disabled selected>Tria una categoria</option>
+                <option value="Alimentació">🍏 Alimentació</option>
+                <option value="Transport">🚗 Transport</option>
+                <option value="Oci">🍿 Oci / Entreteniment</option>
+                <option value="Factures">🏠 Factures / Llar</option>
+                <option value="Altres">📦 Altres</option>
+            </select>
+            <button type="submit">Afegir Despesa</button>
+        </form>
+
+        <!-- Llista de despeses -->
+        <ul class="expense-list" id="expense-list">
+            <!-- Es llescarà dinàmicament amb JS -->
+        </ul>
+    </div>
+
+    <!-- --- LÒGICA JAVASCRIPT --- -->
+    <script>
+        // Selecció d'elements DOM
+        const form = document.getElementById('expense-form');
+        const conceptInput = document.getElementById('concept');
+        const amountInput = document.getElementById('amount');
+        const categorySelect = document.getElementById('category');
+        const expenseList = document.getElementById('expense-list');
+        const totalAmountDisplay = document.getElementById('total-amount');
+
+        // Carregar despeses guardades o començar amb una llista buida
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+
+        // Funció per calcular i actualitzar el total en pantalla
+        function updateTotal() {
+            const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+            totalAmountDisplay.textContent = total.toFixed(2);
+        }
+
+        // Funció per renderitzar la llista de despeses a l'HTML
+        function renderExpenses() {
+            expenseList.innerHTML = ''; // Netejar la llista
+
+            expenses.forEach((expense, index) => {
+                const li = document.createElement('li');
+                li.className = 'expense-item';
+
+                li.innerHTML = `
+                    <div class="expense-info">
+                        <span class="expense-concept">${expense.concept}</span>
+                        <span class="expense-category">${expense.category}</span>
+                    </div>
+                    <div>
+                        <span class="expense-amount">-${expense.amount.toFixed(2)} €</span>
+                        <button class="delete-btn" onclick="deleteExpense(${index})">❌</button>
+                    </div>
+                `;
+                expenseList.appendChild(li);
+            });
+
+            updateTotal();
+            // Guardar a la memòria del navegador
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+        }
+
+        // Escoltador de l'esdeveniment del formulari (Afegir despesa)
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); // Evitar que la pàgina es recarregui
+
+            const newExpense = {
+                concept: conceptInput.value,
+                amount: parseFloat(amountInput.value),
+                category: categorySelect.value
+            };
+
+            expenses.push(newExpense);
+            renderExpenses();
+
+            // Netejar el formulari
+            form.reset();
+        });
+
+        // Funció per esborrar una despesa
+        window.deleteExpense = function(index) {
+            expenses.splice(index, 1); // Elimina l'element de l'array
+            renderExpenses(); // Torna a dibuixar la llista
+        };
+
+        // Renderitzar les despeses en carregar la pàgina per primera vegada
+        renderExpenses();
+    </script>
+</body>
+</html>
